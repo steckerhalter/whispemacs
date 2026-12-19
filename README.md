@@ -2,7 +2,7 @@
 
 Transcribe an audio file with the [OpenAI Whisper](https://github.com/openai/whisper) command line tool and capture the text as a new Org TODO using `org-capture`.
 
-`M-x whispemacs-transcribe` asks for an audio file and runs Whisper asynchronously in the background. When the transcription is ready, it is filed straight into your Org todo list according to `whispemacs-capture-template` — by default as a new TODO titled with the audio file name and an inactive time stamp, with the transcription as its body, without any prompt or capture buffer.
+`M-x whispemacs-transcribe` asks for an audio file and runs Whisper asynchronously in the background. When the transcription is ready, it is filed straight into your Org todo list according to `whispemacs-capture-template` — by default as a new TODO titled with the audio file name and an inactive time stamp, with the transcription as a single unwrapped paragraph in its body, without any prompt or capture buffer.
 
 ## Requirements
 
@@ -84,7 +84,7 @@ Example configuration:
 
 1. `whispemacs-transcribe` prompts for an audio file with `read-file-name`.
 2. It starts `whisper` as an asynchronous subprocess with `--output_format txt` and a temporary output directory.
-3. When the process exits successfully, the generated `.txt` file is read and its content is trimmed.
+3. When the process exits successfully, the generated `.txt` file is read, its content is trimmed, and its lines (Whisper writes one per segment) are joined into a single paragraph.
 4. The text is passed to `org-capture-string` together with the template key from `whispemacs-capture-template`. The text fills the template's `%i` placeholder, and with the default template's `:immediate-finish t` the entry is filed without opening the capture buffer.
 
 If Whisper fails, its output is kept in a `*whispemacs <filename>*` buffer and the exit status is reported in the echo area. If the transcript cannot be captured (for example because the template has no `%i`), the text is shown in the `*whispemacs transcription*` buffer so it is not lost.

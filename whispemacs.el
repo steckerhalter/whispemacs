@@ -3,7 +3,7 @@
 ;; Copyright 2026, Reto Hubmann
 
 ;; Author: Reto Hubmann (steckerhalter)
-;; Version: 0.1
+;; Version: 0.2
 ;; URL: https://github.com/steckerhalter/whispemacs
 ;; Package-Origin: (whispemacs :url "https://github.com/steckerhalter/whispemacs")
 ;; Package-Requires: ((emacs "29.1") (org "9.5"))
@@ -35,7 +35,8 @@
 ;; responsive.  When Whisper finishes, the text is filed immediately
 ;; into the target of `whispemacs-capture-template' via `org-capture'.
 ;; The default template creates a TODO named after the audio file with
-;; an inactive time stamp, and puts the transcription in its body.  Add
+;; an inactive time stamp, and puts the transcription in its body as a
+;; single paragraph; the lines Whisper emits per segment are joined.  Add
 ;; `:immediate-finish t' to a custom template to file it without
 ;; interaction, or remove it from the default template to open the
 ;; capture buffer for editing.
@@ -157,7 +158,8 @@ Whisper finishes, `org-capture' files an entry using
 `whispemacs-capture-template'.  The default template files it
 immediately, without opening a capture buffer; remove
 `:immediate-finish' from the template to edit the entry before filing.
-The transcribed text is inserted at the template's \"%i\" placeholder."
+The transcribed text, with its lines joined into one paragraph, is
+inserted at the template's \"%i\" placeholder."
   (interactive (list (whispemacs--read-file)))
   (setq file (expand-file-name file))
   (cond
@@ -230,13 +232,20 @@ The transcribed text is inserted at the template's \"%i\" placeholder."
       (set-buffer-modified-p nil))
     (kill-buffer buffer)))
 
+(defun whispemacs--join-lines (text)
+  "Join the lines of TEXT into a single paragraph.
+Whisper's TXT output has one line per segment; joining those lines
+with spaces turns the transcription into one paragraph."
+  (string-join (split-string text "[ \t]*[\r\n]+[ \t]*" t) " "))
+
 (defun whispemacs--finish (origin file output-file)
   "Capture the transcript from OUTPUT-FILE for FILE.
 ORIGIN is the buffer in which transcription was started."
   (let ((text (and (file-readable-p output-file)
                    (with-temp-buffer
                      (insert-file-contents output-file)
-                     (string-trim (buffer-string))))))
+                     (whispemacs--join-lines
+                      (string-trim (buffer-string)))))))
     (cond
      ((not (stringp text))
       (message "Whisper produced no output for %s"
